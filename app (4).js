@@ -21,7 +21,8 @@ const db=new Promise(r=>{try{const q=indexedDB.open('ineplanetian',1);q.onupgrad
 async function putFile(f){const d=await db;if(!d||!f)return null;const id='m'+Date.now();return new Promise(r=>{const x=d.transaction('m','readwrite');x.objectStore('m').put(f,id);x.oncomplete=()=>r(id);x.onerror=x.onabort=()=>r(null)})}
 async function showMedia(){const d=await db;if(!d)return;document.querySelectorAll('[data-m]').forEach(el=>{const q=d.transaction('m').objectStore('m').get(el.dataset.m);q.onsuccess=()=>{const f=q.result;if(!f)return;const m=document.createElement(f.type.startsWith('video')?'video':'img');m.className='m';m.src=URL.createObjectURL(f);m.controls=true;el.replaceChildren(m)}})}
 
-const card=p=>`<a class="card" href="#p/${p.id}">${p.media?`<div data-m="${p.media}"></div>`:`<div class="big">${p.icon}</div>`}<div>${esc(pick(p.name))}</div><div class="price">${money(p.price)}</div><div class="mut">★ ${p.rate||'—'} · ${esc(cityName(p))}</div></a>`;
+const NR=()=>pick('Нет отзывов|Пікір жоқ|No reviews|暂无评价');
+const card=p=>`<a class="card" href="#p/${p.id}">${p.media?`<div data-m="${p.media}"></div>`:`<div class="big">${ic(p.icon)}</div>`}<div>${esc(pick(p.name))}</div><div class="price">${money(p.price)}</div><div class="mut">${p.rate||NR()} · ${esc(cityName(p))}</div></a>`;
 function list(path){
  let r=all().filter(p=>(!path||p.path===path||p.path.startsWith(path+'.'))&&(!flt.c||p.country===flt.c)&&(!flt.c||flt.city===''||p.city==flt.city)&&(!flt.max||p.price<=flt.max)&&(!flt.days||eta(p)<=flt.days));
  r.sort((a,b)=>eta(a)-eta(b));
@@ -35,13 +36,13 @@ const V={
 home:()=>!load('in',false)?`<section class="welcome" id="hero"><div><h1>${t('h1')}<br><em>${t('h2')}</em></h1>${btn('enter',t('login'),'','b wide')}${btn('enter',t('reg'),'','b alt wide')}<p>${t('nopass')}</p></div></section>`:
 `<input id="q" type="search" maxlength="60" placeholder="${t('search')}" value="${esc(query)}"><div class="strip"><a href="#cat">${t('all')}</a>${CATS.map((c,i)=>`<a href="#cat/${i}">${catName(c)}</a>`).join('')}</div><div class="grid" id="feed">${feed()}</div><p class="mut">${t('demo')}</p>`,
 admin:()=>`<h2>${t('admin')}</h2>${st.shop?`<div class="card">${esc(st.shop.name)} · ${badge()}<br>${btn('approve',t('okf'),'factory')}${btn('approve',t('oks'),'merchant','b alt')}</div>`:t('empty')}<h3>${t('orders')}</h3>${st.orders.map(o=>`<div class="card">№${esc(o.n)} · ${money(o.sum)}${o.ret?' · '+t('retok'):''}</div>`).join('')||t('empty')}`,
-cat:path=>{if(!path)return `<h2>${t('catalog')}</h2><div class="grid">${CATS.map((c,i)=>`<a class="card" href="#cat/${i}"><div class="big">${c[0]}</div>${catName(c)}</a>`).join('')}</div>`;
+cat:path=>{if(!path)return `<h2>${t('catalog')}</h2><div class="grid">${CATS.map((c,i)=>`<a class="card" href="#cat/${i}"><div class="big">${ic(c[0])}</div>${catName(c)}</a>`).join('')}</div>`;
  const [a,b,c]=path.split('.');const kids=b===undefined?CATS[a][2].map(x=>x[0]):c===undefined?CATS[a][2][b][1]:[];
  return `<h2>${node(path)}</h2><div class="grid">${kids.map((k,i)=>`<a class="card" href="#cat/${path}.${i}">${pick(k)}</a>`).join('')}</div>${list(path)}`},
-p:id=>{const p=find(id);if(!p)return t('empty');const rv=load('rv_'+id,[]);return `${p.media?`<div data-m="${p.media}"></div>`:`<div class="big">${p.icon}</div>`}<h2>${esc(pick(p.name))}</h2><div class="price">${money(p.price)}</div>
+p:id=>{const p=find(id);if(!p)return t('empty');const rv=load('rv_'+id,[]);return `${p.media?`<div data-m="${p.media}"></div>`:`<div class="big">${ic(p.icon)}</div>`}<h2>${esc(pick(p.name))}</h2><div class="price">${money(p.price)}</div>
  <p>${t('deliv')}: ${money(p.kg*2000)}, ~${eta(p)} ${'дн.|күн|days|天'.split('|')[LANGS.indexOf(lang())]} · ${esc(cityName(p))}<br>${t('duty')}</p>${btn('cart',t('add'),id)}${btn('pair',t('group'),id,'b alt')}<a class="b alt" href="#chat/${id}">${t('chat')}</a>
- <h3>★ ${p.rate||'—'} ${t('reviews')}</h3>${rv.map(x=>`<div class="card">${esc(x)}</div>`).join('')}<input id="rv" maxlength="200">${btn('review',t('send'),id)}`},
-cart:()=>{if(!st.cart.length)return t('empty');return `<h2>${t('cart')}</h2>${st.cart.map((c,i)=>{const p=find(c.id);return `<div class="card">${esc(pick(p.name))}<div class="price">${money(c.price)}</div>${btn('del','✕',i,'b alt')}</div>`}).join('')}
+ <h3>${t('reviews')}</h3>${rv.length?'':`<p class="mut">${NR()}</p>`}${rv.map(x=>`<div class="card">${esc(x)}</div>`).join('')}<input id="rv" maxlength="200">${btn('review',t('send'),id)}`},
+cart:()=>{if(!st.cart.length)return t('empty');return `<h2>${t('cart')}</h2>${st.cart.map((c,i)=>{const p=find(c.id);return `<div class="card">${esc(pick(p.name))}<div class="price">${money(c.price)}</div>${btn('del',ic('close'),i,'b alt')}</div>`}).join('')}
  <label>${t('deliv')}<select id="ship">${opts([['Казпочта','Казпочта'],['Jana Post','Jana Post'],['cargo',t('cargo')]])}</select></label><label>${t('point')}<select id="pt">${CITIES.kz.map(c=>`<option>${pick(c)} №1</option>`).join('')}</select></label>
  <p class="price">${t('total')}: ${money(st.cart.reduce((s,c)=>s+c.price+find(c.id).kg*2000,0))}</p><p class="mut">${t('duty')}. ${t('demo')}</p>${btn('pay',t('pay'))}`},
 orders:()=>`<h2>${t('orders')}</h2>${st.orders.map((o,i)=>`<div class="card">№${o.n} · ${money(o.sum)}<br>${esc(o.ship)} · ${esc(o.pt)}<br>${o.ret?t('retok'):t('st')+'<br>'+btn('ret',t('ret'),i,'b alt')}</div>`).join('')||t('empty')}`,
@@ -92,7 +93,7 @@ send:async id=>{const text=val('#txt'),f=$('#file').files[0];if((!text&&!f)||sec
 theme:()=>{st.theme=st.theme==='dark'?'light':'dark';save('theme',st.theme)},
 d3:()=>{st.d3=!st.d3;save('d3',st.d3);location.hash='home'},
 shop:()=>{if(!val('#sn')||secret(val('#sn'),val('#sk')))return;st.shop={country:val('#sc'),form:val('#sf'),name:val('#sn'),city:+val('#sy'),contact:val('#sk')};save('shop',st.shop)},
-addp:async()=>{const name=val('#pn'),price=+val('#pp'),kg=+val('#pw')||1,path=val('#pc'),f=$('#pf').files[0];if(!name||!(price>0)||secret(name))return;const media=await putFile(f);st.mine.unshift({id:'u'+Date.now(),icon:'📦',name:name.replace(/\|/g,'/'),path,country:st.shop.country,city:st.shop.city,price,kg,media});save('mine',st.mine);location.hash='home'},
+addp:async()=>{const name=val('#pn'),price=+val('#pp'),kg=+val('#pw')||1,path=val('#pc'),f=$('#pf').files[0];if(!name||!(price>0)||secret(name))return;const media=await putFile(f);st.mine.unshift({id:'u'+Date.now(),icon:'box',name:name.replace(/\|/g,'/'),path,country:st.shop.country,city:st.shop.city,price,kg,media});save('mine',st.mine);location.hash='home'},
 lang:l=>{st.lang=l;save('lang',l)}
 };
 const validPath=p=>{const [a,b,c]=p.split('.');return !!CATS[a]&&(b===undefined||!!CATS[a][2][b])&&(c===undefined||!!CATS[a][2][b][1][c])};
@@ -103,7 +104,7 @@ function render(keep){
  scene?.();scene=null;$('#drop').hidden=true;
  if(!st.lang){$('#app').innerHTML=`<h2>Тілді таңдаңыз / Choose language</h2>${LANGS.map((l,i)=>btn('lang',LN[i],l)).join('')}`;$('#nav').innerHTML='';return}
  $('#app').innerHTML=V[name](arg);if(typed)$('#txt').value=typed;
- $('#nav').innerHTML=[['home','⌂','home'],['cat','▦','catalog'],['cart','🛒','cart'],['chats','💬','chats'],['profile','☺','profile'],['settings','⚙','settings']].map(([h,i,k])=>`<a href="#${h}" class="${h===name?'on':''}"><b>${i}</b>${t(k)}</a>`).join('');
+ $('#nav').innerHTML=[['home','home','home'],['cat','grid','catalog'],['cart','cart','cart'],['chats','chat','chats'],['profile','user','profile'],['settings','gear','settings']].map(([h,i,k])=>`<a href="#${h}" class="${h===name?'on':''}"><b>${ic(i)}</b>${t(k)}</a>`).join('');
  $('#drop').innerHTML=btn('role',t(st.role==='b'?'seller':'buyer'),st.role==='b'?'s':'b','b alt')+`<a href="#sell">${t('become')}</a>`;
  showMedia();
  if(name==='home'&&st.d3&&$('#hero')){const el=$('#hero');import('./scene.js').then(m=>{if(el.isConnected){scene?.();scene=m.start(el)}}).catch(()=>{})}
@@ -115,5 +116,6 @@ document.addEventListener('change',e=>{const el=e.target;
  else if(el.id==='lng'){if(st.role==='s'){st.sl=el.value;save('sl',el.value)}else A.lang(el.value);render()}
  else if(el.id==='rate'){st.rate=+el.value>0?+el.value:70;save('rate',st.rate)}
  else if(el.id==='sc'){const c=CITIES[el.value];$('#sy').innerHTML=opts(c.map((x,i)=>[i,pick(x)]));$('#sf').innerHTML=opts((el.value==='kz'?['ip','too']:['co']).map(k=>[k,t(k)]))}});
+$('#menu').innerHTML=ic('dots');
 $('#menu').onclick=()=>$('#drop').hidden=!$('#drop').hidden;
 addEventListener('hashchange',render);render();
