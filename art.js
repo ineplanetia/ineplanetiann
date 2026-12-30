@@ -1,0 +1,13 @@
+// объёмные иллюстрации товаров
+const DEFS='<defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f1eaff"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#4c2bb0"/></linearGradient><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe0a3"/><stop offset="1" stop-color="#e0782f"/></linearGradient><radialGradient id="s"><stop stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>';
+const hi=d=>`<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="4" stroke-linecap="round"/>`;
+const ART={
+kettle:'<path d="M84 46q42 0 34 46" fill="none" stroke="#4c2bb0" stroke-width="10"/><path d="M38 40h50l12 58q-37 14-74 0z" fill="url(#a)"/><path d="M38 46L18 38l16 30z" fill="url(#a)"/><rect x="50" y="28" width="26" height="12" rx="5" fill="url(#o)"/>'+hi('M42 50l-7 40'),
+bed:'<path d="M20 44l68-18 32 48-70 26z" fill="url(#a)"/><path d="M20 44v12l30 46V88zM50 100l70-26v-12L50 88z" fill="#4c2bb0"/><path d="M28 44l24-7 10 14-24 8z" fill="#f4efff"/><path d="M58 70l48-16" stroke="url(#o)" stroke-width="9"/>',
+headphones:'<path d="M30 70V58a40 40 0 0180 0v12" fill="none" stroke="url(#a)" stroke-width="11"/><rect x="18" y="60" width="28" height="42" rx="13" fill="url(#a)"/><rect x="94" y="60" width="28" height="42" rx="13" fill="url(#a)"/>'+hi('M26 70v20M46 40q14-14 34-12'),
+shirt:'<path d="M50 24L20 42l12 30 12-5v35h52V67l12 5 12-30-30-18q-20 18-40 0z" fill="url(#a)"/><path d="M70 36v66" stroke="url(#o)" stroke-width="3"/>'+hi('M34 42l14-9M52 66v28'),
+lights:'<path d="M12 34q56 46 116 0" fill="none" stroke="#c4b5fd" stroke-width="3"/>'+[[30,56,'o'],[55,67,'a'],[82,68,'o'],[108,57,'a']].map(([x,y,g])=>`<circle cx="${x}" cy="${y+8}" r="17" fill="url(#${g})" opacity=".3"/><ellipse cx="${x}" cy="${y+10}" rx="9" ry="13" fill="url(#${g})"/>`).join(''),
+candy:'<path d="M46 64L14 42v46zM94 64l32-22v46z" fill="url(#o)"/><circle cx="70" cy="65" r="32" fill="url(#a)"/><path d="M52 40q30 20 28 52" stroke="url(#o)" stroke-width="8" fill="none"/>'+hi('M50 56q4-10 14-13'),
+leaf:'<path d="M40 34l48-8 18 12v62l-52 8-14-12z" fill="url(#a)"/><path d="M106 38l-52 8v62l52-8z" fill="#5b36c9"/><path d="M62 86q0-30 34-32 2 30-34 32z" fill="url(#o)"/>'+hi('M45 45v42'),
+box:'<path d="M70 24l46 20-46 20-46-20z" fill="url(#o)"/><path d="M24 44v44l46 22V64z" fill="url(#a)"/><path d="M116 44v44l-46 22V64z" fill="#5b36c9"/>'};
+const art=n=>`<svg class="art" viewBox="0 0 140 130" aria-hidden="true">${DEFS}<ellipse cx="70" cy="111" rx="52" ry="10" fill="url(#s)"/>${ART[n]||ART.box}</svg>`;
