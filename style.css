@@ -60,3 +60,7 @@ nav{background:#120e30f2}nav a{color:#a9a3d6}nav a.on{color:#b794ff}
 .intro small{letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#c9b8ff;animation:up 1s 2.4s both}
 .intro.three p{animation-delay:2.7s}.intro h1{animation-delay:2.2s}
 .intro canvas,.welcome canvas{z-index:0}.intro h1,.intro small,.intro p{z-index:1;text-shadow:0 2px 14px #000,0 0 24px #9d6bff}
+
+.intro h1{padding:0 8px;color:transparent;background:linear-gradient(100deg,#fff 40%,#c7a6ff 50%,#fff 60%) 100% 0/250% 100%;background-clip:text;-webkit-background-clip:text;text-shadow:none!important;filter:drop-shadow(0 0 14px #8b5cff);animation:up 1s 2.2s both,shine 1.4s 3s forwards}
+@keyframes shine{to{background-position:0 0}}
+.duo{display:flex;gap:8px;margin-top:8px}.duo a{flex:1;display:flex;gap:8px;align-items:center;padding:12px;border-radius:16px;border:1px solid #b388ff66;background:#ffffff12;font-size:13px}.duo .ic{font-size:26px;color:#c4a5ff}

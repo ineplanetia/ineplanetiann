@@ -6,5 +6,5 @@ document.body.append(d);d.querySelector('p').textContent=t('h1')+' '+t('h2');d.q
 let stop=null,done=false;const b=d.querySelector('button');b.textContent=t('skip');
 const close=()=>{if(done)return;done=true;d.classList.add('out');setTimeout(()=>{stop?.();d.remove()},600)};
 b.onclick=close;setTimeout(close,4500);
-if(st.d3)import('./scene.js?v=4').then(m=>{if(!done)stop=m.start(d)}).catch(()=>{});
+if(st.d3)import('./scene.js?v=5').then(m=>{if(!done)stop=m.start(d)}).catch(()=>{});
 })();

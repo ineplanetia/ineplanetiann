@@ -34,10 +34,12 @@ function list(path){
 }
 const node=path=>{const [a,b,c]=path.split('.');const x=CATS[a];return b===undefined?catName(x):c===undefined?pick(x[2][b][0]):pick(x[2][b][1][c])};
 
+const retText=o=>t(o.res||'rwait');
+const retForm=i=>`<details><summary class="b alt">${t('ret')}</summary><select id="why${i}">${opts(['r1','r2','r3'].map(k=>[k,t(k)]))}</select><label class="mut">${t('proof')}<input id="pr${i}" type="file" accept="image/*,video/*"></label>${btn('ret',t('send'),i)}</details>`;
 const V={
-home:()=>!load('in',false)?`<section class="welcome" id="hero"><div><h1>${t('h1')}<br><em>${t('h2')}</em></h1>${btn('enter',t('login'),'','b wide')}${btn('enter',t('reg'),'','b alt wide')}<p>${t('nopass')}</p></div></section>`:
+home:()=>!load('in',false)?`<section class="welcome" id="hero"><div><h1>${t('h1')}<br><em>${t('h2')}</em></h1>${btn('enter',t('login'),'','b wide')}${btn('enter',t('reg'),'','b alt wide')}<div class="duo"><a href="#cat">${ic('grid')}${t('catalog')}</a><a href="#cat/13">${ic('box')}${t('export')}</a></div><p>${t('nopass')}</p></div></section>`:
 `<input id="q" type="search" maxlength="60" placeholder="${t('search')}" value="${esc(query)}"><div class="strip"><a href="#cat">${t('all')}</a>${CATS.map((c,i)=>`<a href="#cat/${i}">${catName(c)}</a>`).join('')}</div><div class="grid" id="feed">${feed()}</div><p class="mut">${t('demo')}</p>`,
-admin:()=>`<h2>${t('admin')}</h2>${st.shop?`<div class="card">${esc(st.shop.name)} · ${badge()}<br>${btn('approve',t('okf'),'factory')}${btn('approve',t('oks'),'merchant','b alt')}</div>`:t('empty')}<h3>${t('orders')}</h3>${st.orders.map(o=>`<div class="card">№${esc(o.n)} · ${money(o.sum)}${o.ret?' · '+t('retok'):''}</div>`).join('')||t('empty')}`,
+admin:()=>`<h2>${t('admin')}</h2>${st.shop?`<div class="card">${esc(st.shop.name)} · ${badge()}<br>${btn('approve',t('okf'),'factory')}${btn('approve',t('oks'),'merchant','b alt')}</div>`:t('empty')}<h3>${t('orders')}</h3>${st.orders.map(o=>`<div class="card">№${esc(o.n)} · ${money(o.sum)}${o.ret?` · ${retText(o)}<br>${esc(t(o.why||'r1'))}${o.proof?`<div data-m="${esc(o.proof)}"></div>`:''}${o.res?'':btn('res',t('yes'),o.n+':rok')+btn('res',t('no'),o.n+':rno','b alt')}`:''}</div>`).join('')||t('empty')}`,
 cat:path=>{if(!path)return `<h2>${t('catalog')}</h2><div class="grid">${CATS.map((c,i)=>`<a class="card" href="#cat/${i}"><div class="big">${ic(c[0])}</div>${catName(c)}</a>`).join('')}</div>`;
  const [a,b,c]=path.split('.');const kids=b===undefined?CATS[a][2].map(x=>x[0]):c===undefined?CATS[a][2][b][1]:[];
  return `<h2>${node(path)}</h2><div class="grid">${kids.map((k,i)=>`<a class="card" href="#cat/${path}.${i}">${pick(k)}</a>`).join('')}</div>${list(path)}`},
@@ -47,7 +49,7 @@ p:id=>{const p=find(id);if(!p)return t('empty');const rv=load('rv_'+id,[]);retur
 cart:()=>{if(!st.cart.length)return t('empty');return `<h2>${t('cart')}</h2>${st.cart.map((c,i)=>{const p=find(c.id);return `<div class="card">${esc(pick(p.name))}<div class="price">${money(c.price)}</div>${btn('del',ic('close'),i,'b alt')}</div>`}).join('')}
  <label>${t('deliv')}<select id="ship">${opts([['Казпочта','Казпочта'],['Jana Post','Jana Post'],['cargo',t('cargo')]])}</select></label><label>${t('point')}<select id="pt">${CITIES.kz.map(c=>`<option>${pick(c)} №1</option>`).join('')}</select></label>
  <p class="price">${t('total')}: ${money(st.cart.reduce((s,c)=>s+c.price+find(c.id).kg*2000,0))}</p><p class="mut">${t('duty')}. ${t('demo')}</p>${btn('pay',t('pay'))}`},
-orders:()=>`<h2>${t('orders')}</h2>${st.orders.map((o,i)=>`<div class="card">№${o.n} · ${money(o.sum)}<br>${esc(o.ship)} · ${esc(o.pt)}<br>${o.ret?t('retok'):t('st')+'<br>'+btn('ret',t('ret'),i,'b alt')}</div>`).join('')||t('empty')}`,
+orders:()=>`<h2>${t('orders')}</h2>${st.orders.map((o,i)=>`<div class="card">№${o.n} · ${money(o.sum)}<br>${esc(o.ship)} · ${esc(o.pt)}<br>${o.ret?`<b>${retText(o)}</b><br>${esc(t(o.why||'r1'))}${o.proof?`<div data-m="${esc(o.proof)}"></div>`:''}`:t('st')+retForm(i)}</div>`).join('')||t('empty')}`,
 chats:()=>`<h2>${t('chats')}</h2>${roleBar()}${Object.keys(st.chats).filter(find).map(id=>`<a class="card" href="#chat/${id}">${esc(pick(find(id).name))}</a>`).join('')||t('empty')}`,
 chat:id=>{const p=find(id);if(!p)return t('empty');const m=st.chats[id]||[];return `<h3>${esc(pick(p.name))}</h3>${roleBar()}<div>${m.map((x,i)=>bubble(id,x,i)).join('')}</div>
  <input id="txt" maxlength="160" placeholder="${t('msg')}"><label class="mut">${t('media')}<input id="file" type="file" accept="image/*,video/*"></label>${btn('send',t('send'),id)}`},
@@ -88,7 +90,8 @@ join:id=>{groups[id]=1;save('groups',groups)},
 second:id=>{delete groups[id];save('groups',groups);st.cart.push({id,price:find(id).price*.9});save('cart',st.cart);location.hash='cart'},
 del:i=>{st.cart.splice(i,1);save('cart',st.cart)},
 pay:()=>{st.orders.unshift({n:Date.now()%100000,sum:st.cart.reduce((s,c)=>s+c.price+find(c.id).kg*2000,0),ship:$('#ship').selectedOptions[0].text,pt:val('#pt')});st.cart=[];save('cart',st.cart);save('orders',st.orders);location.hash='orders'},
-ret:i=>{st.orders[i].ret=true;save('orders',st.orders)},
+ret:async i=>{const why=val('#why'+i),f=$('#pr'+i).files[0],proof=await putFile(f);if(why!=='r1'&&!proof){alert(t('proof'));return}Object.assign(st.orders[i],{ret:true,why,proof});save('orders',st.orders)},
+res:v=>{const [n,k]=v.split(':');const o=st.orders.find(x=>x.n==n);if(o){o.res=k;save('orders',st.orders)}},
 review:id=>{if(val('#rv')&&!secret(val('#rv')))save('rv_'+id,[...load('rv_'+id,[]),val('#rv')])},
 role:r=>{st.role=r},
 orig:v=>{const [id,i]=v.split(':');const x=st.chats[id][i];x.show=!x.show},
@@ -110,7 +113,7 @@ function render(keep){
  $('#nav').innerHTML=[['home','home','home'],['cat','grid','catalog'],['cart','cart','cart'],['chats','chat','chats'],['profile','user','profile'],['settings','gear','settings']].map(([h,i,k])=>`<a href="#${h}" class="${h===name?'on':''}"><b>${ic(i)}</b>${t(k)}</a>`).join('');
  $('#drop').innerHTML=btn('role',t(st.role==='b'?'seller':'buyer'),st.role==='b'?'s':'b','b alt')+`<a href="#sell">${t('become')}</a>`;
  showMedia();
- if(name==='home'&&st.d3&&$('#hero')){const el=$('#hero');import('./scene.js?v=4').then(m=>{if(el.isConnected){scene?.();scene=m.start(el)}}).catch(()=>{})}
+ if(name==='home'&&st.d3&&$('#hero')){const el=$('#hero');import('./scene.js?v=5').then(m=>{if(el.isConnected){scene?.();scene=m.start(el)}}).catch(()=>{})}
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(b){await A[b.dataset.a](b.dataset.v);render()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;$('#feed').innerHTML=feed();showMedia()}});

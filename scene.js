@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -10,8 +11,8 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 const rnd=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
 function noise(x,y,w){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),a=i%w,b=(i+1)%w;
  return (rnd(a,j)*(1-u)+rnd(b,j)*u)*(1-v)+(rnd(a,j+1)*(1-u)+rnd(b,j+1)*u)*v}
-const fbm=(x,y)=>{let s=0,a=.5,k=8;for(let o=0;o<5;o++){s+=a*noise(x*k,y*k/2,k);a*=.5;k*=2}return s};
-function paint(fn){const W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),d=g.createImageData(W,H);
+const fbm=(x,y)=>{let s=0,a=.5,k=8;for(let o=0;o<6;o++){s+=a*noise(x*k,y*k/2,k);a*=.5;k*=2}return s};
+function paint(fn){const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),d=g.createImageData(W,H);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)d.data.set(fn(x/W,y/H),(y*W+x)*4);g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 const V='varying vec3 n,v;varying vec2 u;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=-m.xyz;gl_Position=projectionMatrix*m;}';
 const add=(frag,uniforms,side=THREE.FrontSide)=>new THREE.ShaderMaterial({vertexShader:V,fragmentShader:'varying vec3 n,v;varying vec2 u;uniform float time;'+frag,uniforms,side,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
@@ -27,11 +28,11 @@ export function start(el){
  const time={value:0};
  const world=new THREE.Group();scene.add(world);
  // планета: материки, облака, огни городов
- const land=(x,y)=>fbm(x,y)>.52;
- const map=paint((x,y)=>{const h=fbm(x,y);return h>.52?[60+h*60,55+h*50,130+h*40,255]:[14,28+h*70,80+h*120,255]});
+ const hgt=(x,y)=>fbm(x+(fbm(x+.21,y)-.5)*.22,y+(fbm(x,y+.43)-.5)*.3);const land=(x,y)=>hgt(x,y)>.52;
+ const map=paint((x,y)=>{const h=hgt(x,y),d=fbm(x*6,y*6);if(h>.52){const e=(h-.52)*4+d*.5;return[45+e*75,45+e*55,105+e*60,255]}const c=Math.max(0,h-.44)*9;return[10+c*30,22+h*60+c*60,70+h*120+c*60,255]});
  const lights=paint((x,y)=>land(x,y)&&land(x+.002,y)&&fbm(x*9,y*9)>.66?[255,170,80,255]:[0,0,0,255]);
  const planet=new THREE.Mesh(new THREE.SphereGeometry(1.45,64,48),new THREE.MeshStandardMaterial({map,emissiveMap:lights,emissive:'#ffffff',emissiveIntensity:.7,roughness:.6,metalness:.1}));
- const cloud=new THREE.Mesh(new THREE.SphereGeometry(1.48,48,32),new THREE.MeshStandardMaterial({map:paint((x,y)=>[235,225,255,Math.max(0,fbm(x+.37,y+.11)-.5)*700]),transparent:true,depthWrite:false}));
+ const cloud=new THREE.Mesh(new THREE.SphereGeometry(1.48,48,32),new THREE.MeshStandardMaterial({map:paint((x,y)=>[235,225,255,Math.max(0,hgt(x+.37,y*1.7+.11)*.7+fbm(x*5,y*9)*.3-.5)*800]),transparent:true,depthWrite:false}));
  const air=new THREE.Mesh(new THREE.SphereGeometry(1.75,48,32),add('void main(){float f=pow(abs(dot(normalize(n),normalize(v))),3.);gl_FragColor=vec4(.45,.28,1.,f*1.1);}',{},THREE.BackSide));
  world.add(planet,cloud,air);
  // кольца с бегущим бликом
@@ -73,7 +74,17 @@ export function start(el){
  const sun=new THREE.DirectionalLight('#ffe9d0',2.4);sun.position.set(-3,2,4);const rim=new THREE.DirectionalLight('#8a4dff',5);rim.position.set(4,2,-2);
  scene.add(sun,rim,new THREE.AmbientLight('#3b3080',1.2));
  let comp=null;
- if(!low){comp=new EffectComposer(r);comp.addPass(new RenderPass(scene,cam));comp.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),.5,.5,.8));comp.addPass(new OutputPass())}
+ if(!low){comp=new EffectComposer(r);comp.addPass(new RenderPass(scene,cam));comp.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),.75,.65,.72));comp.addPass(new OutputPass());comp.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:V,
+  fragmentShader:'uniform sampler2D tDiffuse;varying vec2 u;void main(){vec3 c=texture2D(tDiffuse,u).rgb;c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.15);c=(c-.5)*1.05+.5;c*=vec3(1.02,.98,1.08)*(1.-.5*dot(u-.5,u-.5));gl_FragColor=vec4(c,1.);}'}))}
+ // пыль вокруг планеты: вращение считает видеокарта
+ const M=low?300:1800,dp=new Float32Array(M*3);for(let i=0;i<M;i++){const a=Math.random()*6.283,R=1.85+Math.random()*.8;dp.set([Math.cos(a)*R,Math.sin(a)*R,(Math.random()-.5)*.12],i*3)}
+ const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
+ rings.add(new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:{time,glow},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:'uniform float time;void main(){float a=time*.12,c=cos(a),s=sin(a);vec3 p=position;p.xy=mat2(c,s,-s,c)*p.xy;vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=22./-m.z;gl_Position=projectionMatrix*m;}',
+  fragmentShader:'uniform float glow;void main(){gl_FragColor=vec4(.75,.55,1.,smoothstep(.5,0.,length(gl_PointCoord-.5))*glow*.8);}'})));
+ // объёмный луч света
+ const beam=new THREE.Mesh(new THREE.PlaneGeometry(3,11),add('void main(){float w=.08+(1.-u.y)*.4;float a=smoothstep(w,0.,abs(u.x-.5))*smoothstep(0.,.3,u.y)*(.8+.2*sin(u.x*40.+time));gl_FragColor=vec4(.55,.38,1.,a*.3);}',{time}));
+ beam.position.set(-1.2,1.4,-2.5);beam.rotation.z=-.7;scene.add(beam);
  let wide=1;
  const size=()=>{const w=el.clientWidth||1,h=el.clientHeight||1;r.setSize(w,h,false);comp?.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();wide=Math.max(1,.55/cam.aspect)};
  el.prepend(r.domElement);size();addEventListener('resize',size);
