@@ -23,7 +23,7 @@ async function showMedia(){const d=await db;if(!d)return;document.querySelectorA
 
 const NR=()=>pick('Нет отзывов|Пікір жоқ|No reviews|暂无评价');
 const groups=load('groups',{});
-const groupBtn=p=>groups[p.id]?`<div class="mut">${t('need')}</div>${btn('second',t('second'),p.id,'b alt small')}`:btn('join',t('join'),p.id,'b small');
+const groupBtn=p=>`<div class="row">${btn('cart',t('alone'),p.id,'b alt small')}${groups[p.id]?'':btn('join',t('withg'),p.id,'b small')}</div>${groups[p.id]?`<div class="mut">${t('need')}</div>${btn('second',t('second'),p.id,'b alt small')}`:''}`;
 const card=p=>`<div class="card"><a href="#p/${p.id}">${p.media?`<div class="pic" data-m="${p.media}"></div>`:`<div class="pic">${art(p.icon)}</div>`}<div>${esc(pick(p.name))}</div><div class="mut">${t('solo')}: ${money(p.price)}</div><div class="price">${t('pair')}: ${money(p.price*.9)}</div><div class="mut">${p.rate||NR()} · ${esc(cityName(p))}</div></a>${groupBtn(p)}</div>`;
 function list(path){
  let r=all().filter(p=>(!path||p.path===path||p.path.startsWith(path+'.'))&&(!flt.c||p.country===flt.c)&&(!flt.c||flt.city===''||p.city==flt.city)&&(!flt.max||p.price<=flt.max)&&(!flt.days||eta(p)<=flt.days));
@@ -42,7 +42,7 @@ cat:path=>{if(!path)return `<h2>${t('catalog')}</h2><div class="grid">${CATS.map
  const [a,b,c]=path.split('.');const kids=b===undefined?CATS[a][2].map(x=>x[0]):c===undefined?CATS[a][2][b][1]:[];
  return `<h2>${node(path)}</h2><div class="grid">${kids.map((k,i)=>`<a class="card" href="#cat/${path}.${i}">${pick(k)}</a>`).join('')}</div>${list(path)}`},
 p:id=>{const p=find(id);if(!p)return t('empty');const rv=load('rv_'+id,[]);return `${p.media?`<div data-m="${p.media}"></div>`:`<div class="pic wide">${art(p.icon)}</div>`}<h2>${esc(pick(p.name))}</h2><div class="mut">${t('solo')}: ${money(p.price)}</div><div class="price">${t('pair')}: ${money(p.price*.9)}</div>
- <p>${t('deliv')}: ${money(p.kg*2000)}, ~${eta(p)} ${'дн.|күн|days|天'.split('|')[LANGS.indexOf(lang())]} · ${esc(cityName(p))}<br>${t('duty')}</p>${btn('cart',t('add'),id)}${groupBtn(p)}<a class="b alt" href="#chat/${id}">${t('chat')}</a>
+ <p>${t('deliv')}: ${money(p.kg*2000)}, ~${eta(p)} ${'дн.|күн|days|天'.split('|')[LANGS.indexOf(lang())]} · ${esc(cityName(p))}<br>${t('duty')}</p>${groupBtn(p)}<a class="b alt" href="#chat/${id}">${t('chat')}</a>
  <h3>${t('reviews')}</h3>${rv.length?'':`<p class="mut">${NR()}</p>`}${rv.map(x=>`<div class="card">${esc(x)}</div>`).join('')}<input id="rv" maxlength="200">${btn('review',t('send'),id)}`},
 cart:()=>{if(!st.cart.length)return t('empty');return `<h2>${t('cart')}</h2>${st.cart.map((c,i)=>{const p=find(c.id);return `<div class="card">${esc(pick(p.name))}<div class="price">${money(c.price)}</div>${btn('del',ic('close'),i,'b alt')}</div>`}).join('')}
  <label>${t('deliv')}<select id="ship">${opts([['Казпочта','Казпочта'],['Jana Post','Jana Post'],['cargo',t('cargo')]])}</select></label><label>${t('point')}<select id="pt">${CITIES.kz.map(c=>`<option>${pick(c)} №1</option>`).join('')}</select></label>
@@ -110,7 +110,7 @@ function render(keep){
  $('#nav').innerHTML=[['home','home','home'],['cat','grid','catalog'],['cart','cart','cart'],['chats','chat','chats'],['profile','user','profile'],['settings','gear','settings']].map(([h,i,k])=>`<a href="#${h}" class="${h===name?'on':''}"><b>${ic(i)}</b>${t(k)}</a>`).join('');
  $('#drop').innerHTML=btn('role',t(st.role==='b'?'seller':'buyer'),st.role==='b'?'s':'b','b alt')+`<a href="#sell">${t('become')}</a>`;
  showMedia();
- if(name==='home'&&st.d3&&$('#hero')){const el=$('#hero');import('./scene.js').then(m=>{if(el.isConnected){scene?.();scene=m.start(el)}}).catch(()=>{})}
+ if(name==='home'&&st.d3&&$('#hero')){const el=$('#hero');import('./scene.js?v=4').then(m=>{if(el.isConnected){scene?.();scene=m.start(el)}}).catch(()=>{})}
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(b){await A[b.dataset.a](b.dataset.v);render()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;$('#feed').innerHTML=feed();showMedia()}});

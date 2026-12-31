@@ -55,3 +55,8 @@ nav{background:#120e30f2}nav a{color:#a9a3d6}nav a.on{color:#b794ff}
 .pic{background:radial-gradient(circle at 35% 20%,#5a39b8,#1b1045 75%);border-radius:14px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px}
 .pic.wide{aspect-ratio:4/3}.art{width:92%}.pic img.m,.pic video.m{width:100%;height:100%;max-height:none;object-fit:cover}
 .card .small{width:100%;font-size:13px;padding:8px;margin:8px 0 0}#feed .price{font-size:15px}
+
+.intro.three .astro,.intro.three .tile{display:none}.intro.three h1{margin-top:8vh}
+.intro small{letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:#c9b8ff;animation:up 1s 2.4s both}
+.intro.three p{animation-delay:2.7s}.intro h1{animation-delay:2.2s}
+.intro canvas,.welcome canvas{z-index:0}.intro h1,.intro small,.intro p{z-index:1;text-shadow:0 2px 14px #000,0 0 24px #9d6bff}
