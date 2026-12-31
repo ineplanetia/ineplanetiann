@@ -10,7 +10,15 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const all=()=>[...st.mine,...DEMO];
 const find=id=>all().find(p=>p.id===id);
 const money=v=>`${Math.round(v).toLocaleString('ru')} ₸ / ¥${Math.round(v/st.rate)}`;
-const eta=p=>p.country==='kz'?(p.city===0?2:5):(p.city===3?10:18);
+const eta=p=>Math.min(...Object.values(DELIVERY).map(d=>d.days[p.country][1]));
+let ship=load('ship','post');if(!DELIVERY[ship])ship='post';
+const DN=()=>pick('дн.|күн|days|天');
+const dName=k=>pick(DELIVERY[k].name);
+const dCost=(k,p)=>DELIVERY[k].base+DELIVERY[k].perKg*p.kg;
+const dDays=(k,items)=>[0,1].map(n=>Math.max(...items.map(p=>DELIVERY[k].days[p.country][n]))).join('–')+' '+DN();
+const approx=k=>DELIVERY[k].known?'':t('approx')+' ';
+const sums=()=>{const items=st.cart.map(c=>find(c.id)),goods=st.cart.reduce((s,c)=>s+c.price,0),d=items.reduce((s,p)=>s+dCost(ship,p),0);return{items,goods,d,total:goods+d}};
+const summary=()=>{const x=sums();return `<p>${t('goods')}: ${money(x.goods)}<br>${t('deliv')}: ${approx(ship)}${money(x.d)}<br>${t('term')}: ${approx(ship)}${dDays(ship,x.items)}</p><p class="price">${t('total')}: ${approx(ship)}${money(x.total)}</p>`};
 const cityName=p=>pick(CITIES[p.country][p.city]);
 const catName=c=>c[1]==='export'?t('export'):pick(c[1]);
 const btn=(act,label,arg='',cls='b')=>`<button type="button" class="${cls}" data-a="${act}" data-v="${arg}">${label}</button>`;
@@ -44,11 +52,11 @@ cat:path=>{if(!path)return `<h2>${t('catalog')}</h2><div class="grid">${CATS.map
  const [a,b,c]=path.split('.');const kids=b===undefined?CATS[a][2].map(x=>x[0]):c===undefined?CATS[a][2][b][1]:[];
  return `<h2>${node(path)}</h2><div class="grid">${kids.map((k,i)=>`<a class="card" href="#cat/${path}.${i}">${pick(k)}</a>`).join('')}</div>${list(path)}`},
 p:id=>{const p=find(id);if(!p)return t('empty');const rv=load('rv_'+id,[]);return `${p.media?`<div data-m="${p.media}"></div>`:`<div class="pic wide">${art(p.icon)}</div>`}<h2>${esc(pick(p.name))}</h2><div class="mut">${t('solo')}: ${money(p.price)}</div><div class="price">${t('pair')}: ${money(p.price*.9)}</div>
- <p>${t('deliv')}: ${money(p.kg*2000)}, ~${eta(p)} ${'дн.|күн|days|天'.split('|')[LANGS.indexOf(lang())]} · ${esc(cityName(p))}<br>${t('duty')}</p>${groupBtn(p)}<a class="b alt" href="#chat/${id}">${t('chat')}</a>
+ <p>${t('deliv')} · ${esc(cityName(p))}<br>${Object.keys(DELIVERY).map(k=>`${dName(k)}: ${approx(k)}${money(dCost(k,p))}, ${dDays(k,[p])}`).join('<br>')}<br>${t('duty')}</p>${groupBtn(p)}<a class="b alt" href="#chat/${id}">${t('chat')}</a>
  <h3>${t('reviews')}</h3>${rv.length?'':`<p class="mut">${NR()}</p>`}${rv.map(x=>`<div class="card">${esc(x)}</div>`).join('')}<input id="rv" maxlength="200">${btn('review',t('send'),id)}`},
 cart:()=>{if(!st.cart.length)return t('empty');return `<h2>${t('cart')}</h2>${st.cart.map((c,i)=>{const p=find(c.id);return `<div class="card">${esc(pick(p.name))}<div class="price">${money(c.price)}</div>${btn('del',ic('close'),i,'b alt')}</div>`}).join('')}
- <label>${t('deliv')}<select id="ship">${opts([['Казпочта','Казпочта'],['Jana Post','Jana Post'],['cargo',t('cargo')]])}</select></label><label>${t('point')}<select id="pt">${CITIES.kz.map(c=>`<option>${pick(c)} №1</option>`).join('')}</select></label>
- <p class="price">${t('total')}: ${money(st.cart.reduce((s,c)=>s+c.price+find(c.id).kg*2000,0))}</p><p class="mut">${t('duty')}. ${t('demo')}</p>${btn('pay',t('pay'))}`},
+ <label>${t('deliv')}<select id="ship">${opts(Object.keys(DELIVERY).map(k=>[k,dName(k)]),ship)}</select></label><label>${t('point')}<select id="pt">${CITIES.kz.map(c=>`<option>${pick(c)} №1</option>`).join('')}</select></label>
+ <div id="sum">${summary()}</div><p class="mut">${t('duty')}. ${t('demo')}</p>${btn('pay',t('pay'))}`},
 orders:()=>`<h2>${t('orders')}</h2>${st.orders.map((o,i)=>`<div class="card">№${o.n} · ${money(o.sum)}<br>${esc(o.ship)} · ${esc(o.pt)}<br>${o.ret?`<b>${retText(o)}</b><br>${esc(t(o.why||'r1'))}${o.proof?`<div data-m="${esc(o.proof)}"></div>`:''}`:t('st')+retForm(i)}</div>`).join('')||t('empty')}`,
 chats:()=>`<h2>${t('chats')}</h2>${roleBar()}${Object.keys(st.chats).filter(find).map(id=>`<a class="card" href="#chat/${id}">${esc(pick(find(id).name))}</a>`).join('')||t('empty')}`,
 chat:id=>{const p=find(id);if(!p)return t('empty');const m=st.chats[id]||[];return `<h3>${esc(pick(p.name))}</h3>${roleBar()}<div>${m.map((x,i)=>bubble(id,x,i)).join('')}</div>
@@ -89,7 +97,7 @@ cart:id=>{st.cart.push({id,price:find(id).price});save('cart',st.cart);location.
 join:id=>{groups[id]=1;save('groups',groups)},
 second:id=>{delete groups[id];save('groups',groups);st.cart.push({id,price:find(id).price*.9});save('cart',st.cart);location.hash='cart'},
 del:i=>{st.cart.splice(i,1);save('cart',st.cart)},
-pay:()=>{st.orders.unshift({n:Date.now()%100000,sum:st.cart.reduce((s,c)=>s+c.price+find(c.id).kg*2000,0),ship:$('#ship').selectedOptions[0].text,pt:val('#pt')});st.cart=[];save('cart',st.cart);save('orders',st.orders);location.hash='orders'},
+pay:()=>{st.orders.unshift({n:Date.now()%100000,sum:sums().total,ship:dName(ship),pt:val('#pt')});st.cart=[];save('cart',st.cart);save('orders',st.orders);location.hash='orders'},
 ret:async i=>{const why=val('#why'+i),f=$('#pr'+i).files[0],proof=await putFile(f);if(why!=='r1'&&!proof){alert(t('proof'));return}Object.assign(st.orders[i],{ret:true,why,proof});save('orders',st.orders)},
 res:v=>{const [n,k]=v.split(':');const o=st.orders.find(x=>x.n==n);if(o){o.res=k;save('orders',st.orders)}},
 review:id=>{if(val('#rv')&&!secret(val('#rv')))save('rv_'+id,[...load('rv_'+id,[]),val('#rv')])},
@@ -119,6 +127,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
 document.addEventListener('input',e=>{if(e.target.id==='q'){query=e.target.value;$('#feed').innerHTML=feed();showMedia()}});
 document.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.f){flt[el.dataset.f]=el.value;if(el.dataset.f==='c')flt.city='';render()}
+ else if(el.id==='ship'){ship=el.value;save('ship',ship);$('#sum').innerHTML=summary()}
  else if(el.id==='lng'){if(st.role==='s'){st.sl=el.value;save('sl',el.value)}else A.lang(el.value);render()}
  else if(el.id==='rate'){st.rate=+el.value>0?+el.value:70;save('rate',st.rate)}
  else if(el.id==='sc'){const c=CITIES[el.value];$('#sy').innerHTML=opts(c.map((x,i)=>[i,pick(x)]));$('#sf').innerHTML=opts((el.value==='kz'?['ip','too']:['co']).map(k=>[k,t(k)]))}});
